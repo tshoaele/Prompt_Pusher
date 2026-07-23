@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>The Prompt Pusher</title>
+<meta name="theme-color" content="#05070c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%2305070c'/%3E%3Cpath d='M25 70 L45 30 L55 30 L35 70 Z M50 70 L70 30 L80 30 L60 70 Z' fill='%2300f0ff'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05070c; --surface:#0d121c; --surface2:#131a28; --surface3:#1a2333;
+  --accent:#00f0ff; --accent2:#b855ff; --text:#e7ecf5; --text-dim:#7c8aa5;
+  --border:#1e2738; --glow: 0 0 18px rgba(0,240,255,0.35);
+  --radius:14px;
+}
+html[data-theme="light"]{
+  --bg:#eef1f8; --surface:#ffffff; --surface2:#e4e9f5; --surface3:#d8e0f2;
+  --accent:#0091b8; --accent2:#7a3fe0; --text:#151a2b; --text-dim:#5b6b85;
+  --border:#c9d2e6; --glow: 0 0 14px rgba(0,145,184,0.25);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+body{margin:0; background:var(--bg); color:var(--text); font-family:'Sora',sans-serif; transition:background .3s ease,color .3s ease; padding-bottom:150px;}
+::selection{background:var(--accent); color:#05070c;}
+
+/* Background grid ambience */
+.bg-grid{position:fixed; inset:0; z-index:-1; opacity:.35;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size:38px 38px; mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 75%);}
+
+header{display:flex; align-items:center; justify-content:space-between; padding:22px 20px 8px; max-width:720px; margin:0 auto;}
+.logo{display:flex; align-items:center; gap:10px;}
+.logo-mark{width:34px; height:34px; flex-shrink:0;}
+.logo-text{font-family:'Orbitron',sans-serif; font-weight:800; font-size:15px; letter-spacing:2px; line-height:1.2;}
+.logo-text span{display:block; font-family:'Sora',sans-serif; font-weight:500; font-size:9.5px; letter-spacing:3px; color:var(--accent); text-transform:uppercase; margin-top:2px;}
+
+.theme-toggle{position:relative; width:52px; height:28px; border-radius:20px; background:var(--surface2); border:1px solid var(--border); cursor:pointer; padding:0;}
+.theme-toggle .knob{position:absolute; top:2px; left:2px; width:22px; height:22px; border-radius:50%; background:var(--accent); box-shadow:var(--glow); transition:left .25s cubic-bezier(.4,0,.2,1); display:flex; align-items:center; justify-content:center; font-size:11px;}
+html[data-theme="light"] .theme-toggle .knob{left:28px;}
+
+/* Circuit progress rail */
+.rail-wrap{max-width:720px; margin:14px auto 4px; padding:0 20px; overflow-x:auto; scrollbar-width:none;}
+.rail-wrap::-webkit-scrollbar{display:none;}
+.rail{display:flex; align-items:center; min-width:560px; padding:6px 0;}
+.rail-node{display:flex; flex-direction:column; align-items:center; flex:1; position:relative;}
+.rail-dot{width:12px; height:12px; border-radius:50%; background:var(--surface3); border:2px solid var(--border); transition:all .25s ease; z-index:2;}
+.rail-node.filled .rail-dot{background:var(--accent); border-color:var(--accent); box-shadow:var(--glow);}
+.rail-label{font-size:8.5px; letter-spacing:1px; text-transform:uppercase; color:var(--text-dim); margin-top:6px; font-weight:600; white-space:nowrap;}
+.rail-node.filled .rail-label{color:var(--accent);}
+.rail-line{position:absolute; top:5px; left:-50%; width:100%; height:2px; background:var(--border); z-index:1;}
+.rail-node.filled .rail-line{background:linear-gradient(90deg,var(--accent),var(--accent2));}
+.rail-node:first-child .rail-line{display:none;}
+
+main{max-width:720px; margin:18px auto 0; padding:0 20px; display:flex; flex-direction:column; gap:10px;}
+
+.cat{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; transition:border-color .2s ease;}
+.cat.open{border-color:var(--accent);}
+.cat-head{display:flex; align-items:center; gap:14px; padding:14px 16px; cursor:pointer; user-select:none;}
+.cat-icon{width:34px; height:34px; border-radius:10px; background:var(--surface2); display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0;}
+.cat.filled .cat-icon{background:var(--accent); color:#05070c;}
+.cat-info{flex:1; min-width:0;}
+.cat-label{font-size:13px; font-weight:600; letter-spacing:.5px;}
+.cat-value{font-size:11.5px; color:var(--accent); margin-top:2px; font-family:'JetBrains Mono',monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.cat-value.empty{color:var(--text-dim); font-family:'Sora',sans-serif;}
+.chevron{width:18px; height:18px; color:var(--text-dim); transition:transform .25s ease; flex-shrink:0;}
+.cat.open .chevron{transform:rotate(180deg); color:var(--accent);}
+
+.cat-panel{max-height:0; overflow:hidden; transition:max-height .32s cubic-bezier(.4,0,.2,1);}
+.cat.open .cat-panel{max-height:600px;}
+.chip-grid{display:flex; flex-wrap:wrap; gap:8px; padding:4px 16px 16px;}
+.chip{padding:9px 14px; border-radius:20px; background:var(--surface2); border:1px solid var(--border); color:var(--text); font-family:'Sora',sans-serif; font-size:12.5px; font-weight:500; cursor:pointer; transition:all .18s ease; white-space:nowrap;}
+.chip:hover{border-color:var(--accent);}
+.chip.selected{background:var(--accent); color:#05070c; border-color:var(--accent); box-shadow:var(--glow); font-weight:700;}
+.chip small{display:block; font-weight:400; opacity:.75; font-size:10px; margin-top:1px;}
+
+footer.note{max-width:720px; margin:20px auto 0; padding:0 20px 10px; font-size:11px; color:var(--text-dim); text-align:center; line-height:1.6;}
+
+/* Prompt dock */
+.dock{position:fixed; bottom:0; left:0; right:0; background:var(--surface); border-top:1px solid var(--border); box-shadow:0 -10px 30px rgba(0,0,0,.25); z-index:10;}
+.dock-inner{max-width:720px; margin:0 auto; padding:14px 20px 16px;}
+.dock-label{font-size:9.5px; letter-spacing:2px; text-transform:uppercase; color:var(--accent); font-weight:700; margin-bottom:6px;}
+.dock-text{font-family:'JetBrains Mono',monospace; font-size:12.5px; line-height:1.6; color:var(--text); background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; max-height:90px; overflow-y:auto;}
+.dock-text.placeholder{color:var(--text-dim); font-family:'Sora',sans-serif;}
+.dock-actions{display:flex; gap:8px; margin-top:10px;}
+.btn{flex:1; padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--surface2); color:var(--text); font-family:'Sora',sans-serif; font-weight:600; font-size:12.5px; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; transition:all .18s ease;}
+.btn:active{transform:scale(.97);}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#05070c; border:none;}
+.btn.ghost{flex:0 0 auto; padding:12px 16px;}
+.toast{position:fixed; bottom:150px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--accent); color:#05070c; padding:9px 18px; border-radius:20px; font-size:12px; font-weight:700; opacity:0; transition:all .25s ease; pointer-events:none; z-index:20;}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+@media (min-width:600px){
+  .chip-grid{padding:4px 20px 18px;}
+}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+
+<header>
+  <div class="logo">
+    <svg class="logo-mark" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <rect width="100" height="100" rx="20" fill="var(--surface2)" stroke="var(--accent)" stroke-width="2"/>
+      <path d="M25 70 L45 30 L55 30 L35 70 Z M50 70 L70 30 L80 30 L60 70 Z" fill="var(--accent)"/>
+    </svg>
+    <div class="logo-text">THE PROMPT<span>PUSHER</span></div>
+  </div>
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">
+    <span class="knob" id="knob">☀</span>
+  </button>
+</header>
+
+<div class="rail-wrap">
+  <div class="rail" id="rail"></div>
+</div>
+
+<main id="catList"></main>
+
+<footer class="note">Built for ChatGPT and other AI image tools. No SREF or Niji codes here, those are Midjourney-only.</footer>
+
+<div class="dock">
+  <div class="dock-inner">
+    <div class="dock-label">Your Prompt</div>
+    <div class="dock-text placeholder" id="promptOut">Select options above to build your prompt.</div>
+    <div class="dock-actions">
+      <button class="btn ghost" id="clearBtn" title="Clear all selections">✕ Clear</button>
+      <button class="btn" id="copyBtn">⧉ Copy Prompt</button>
+      <button class="btn primary" id="gptBtn">↗ Open ChatGPT</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+const CATEGORIES = [
+  { key:'subject', label:'Subject', icon:'◈', options:[
+    {label:'Portrait', frag:'a striking portrait'},
+    {label:'Landscape', frag:'a sweeping landscape'},
+    {label:'Product', frag:'a sleek product shot'},
+    {label:'Animal', frag:'a majestic animal'},
+    {label:'Fantasy Character', frag:'a fantastical character'},
+    {label:'Architecture', frag:'an architectural scene'},
+    {label:'Abstract', frag:'an abstract composition'},
+    {label:'Still Life', frag:'an elegant still life'},
+  ]},
+  { key:'mood', label:'Mood', icon:'◐', options:[
+    {label:'Calm', frag:'with a calm, serene mood'},
+    {label:'Dramatic', frag:'with a dramatic, intense mood'},
+    {label:'Dreamy', frag:'with a dreamy, ethereal mood'},
+    {label:'Energetic', frag:'with an energetic, vibrant mood'},
+    {label:'Mysterious', frag:'with a mysterious, moody feel'},
+    {label:'Whimsical', frag:'with a whimsical, playful mood'},
+    {label:'Melancholic', frag:'with a melancholic, quiet mood'},
+    {label:'Bold', frag:'with a bold, high-impact mood'},
+  ]},
+  { key:'palette', label:'Colour Palette', icon:'◆', options:[
+    {label:'Warm', frag:'using a warm colour palette'},
+    {label:'Cool', frag:'using a cool colour palette'},
+    {label:'Pastel', frag:'using a soft pastel palette'},
+    {label:'Monochrome', frag:'using a monochrome palette'},
+    {label:'Vibrant', frag:'using a vibrant, saturated palette'},
+    {label:'Earthy', frag:'using an earthy, natural palette'},
+    {label:'Neon', frag:'using a neon colour palette'},
+    {label:'Muted', frag:'using a muted, desaturated palette'},
+  ]},
+  { key:'style', label:'Art Style', icon:'✦', options:[
+    {label:'Photorealistic', frag:'rendered in a photorealistic style'},
+    {label:'Digital Painting', frag:'rendered as a digital painting'},
+    {label:'Anime / Illustrated', frag:'illustrated in an anime style'},
+    {label:'Watercolor', frag:'painted in a watercolor style'},
+    {label:'3D Render', frag:'rendered as a 3D render'},
+    {label:'Minimalist', frag:'rendered in a minimalist style'},
+    {label:'Retro / Vintage', frag:'styled with a retro, vintage look'},
+    {label:'Cyberpunk', frag:'styled in a cyberpunk aesthetic'},
+  ]},
+  { key:'lighting', label:'Lighting', icon:'☀', options:[
+    {label:'Golden Hour', frag:'lit by warm golden hour sunlight'},
+    {label:'Studio Light', frag:'lit with clean studio lighting'},
+    {label:'Moody / Low Light', frag:'set in moody, low light'},
+    {label:'Neon Glow', frag:'glowing under neon light'},
+    {label:'Natural Daylight', frag:'lit under natural daylight'},
+    {label:'Backlit', frag:'backlit for a soft glowing silhouette'},
+    {label:'Soft Overcast', frag:'lit under soft, overcast light'},
+  ]},
+  { key:'composition', label:'Composition', icon:'▦', options:[
+    {label:'Close-up', frag:'framed as a close-up shot'},
+    {label:'Wide Shot', frag:'framed as a wide shot'},
+    {label:'Symmetrical', frag:'composed with symmetrical balance'},
+    {label:'Rule of Thirds', frag:'composed using the rule of thirds'},
+    {label:'Top-down', frag:'shot from a top-down angle'},
+    {label:'Silhouette', frag:'composed as a striking silhouette'},
+  ]},
+  { key:'ratio', label:'Aspect Ratio', icon:'⬚', options:[
+    {label:'1:1 Square', small:'Instagram post, profile grid', frag:'in a 1:1 square format'},
+    {label:'9:16 Portrait', small:'Phone wallpaper, status, TikTok', frag:'in a 9:16 portrait format'},
+    {label:'16:9 Widescreen', small:'Laptop wallpaper, YouTube', frag:'in a 16:9 widescreen format'},
+    {label:'4:5 Portrait', small:'Instagram feed post', frag:'in a 4:5 portrait format'},
+    {label:'3:4 Portrait', small:'Prints, lock screens', frag:'in a 3:4 portrait format'},
+    {label:'4:3 Standard', small:'Slides, older screens', frag:'in a 4:3 standard format'},
+    {label:'21:9 Ultra-wide', small:'Cinematic wallpaper', frag:'in a 21:9 ultra-wide format'},
+  ]},
+];
+
+const state = {};
+
+function buildRail(){
+  const rail = document.getElementById('rail');
+  rail.innerHTML = CATEGORIES.map(c => `
+    <div class="rail-node" id="rail-${c.key}">
+      <div class="rail-line"></div>
+      <div class="rail-dot"></div>
+      <div class="rail-label">${c.label}</div>
+    </div>`).join('');
+}
+
+function buildCats(){
+  const list = document.getElementById('catList');
+  list.innerHTML = CATEGORIES.map(c => `
+    <div class="cat" id="cat-${c.key}">
+      <div class="cat-head" data-key="${c.key}">
+        <div class="cat-icon">${c.icon}</div>
+        <div class="cat-info">
+          <div class="cat-label">${c.label}</div>
+          <div class="cat-value empty" id="val-${c.key}">Tap to select</div>
+        </div>
+        <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </div>
+      <div class="cat-panel">
+        <div class="chip-grid">
+          ${c.options.map(o => `<div class="chip" data-key="${c.key}" data-label="${o.label}">${o.label}${o.small ? `<small>${o.small}</small>` : ''}</div>`).join('')}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleCat(key){
+  document.querySelectorAll('.cat').forEach(el => {
+    if(el.id === `cat-${key}`){ el.classList.toggle('open'); }
+    else{ el.classList.remove('open'); }
+  });
+}
+
+function selectOption(key, label){
+  const cat = CATEGORIES.find(c => c.key === key);
+  const opt = cat.options.find(o => o.label === label);
+  state[key] = opt;
+
+  document.getElementById(`val-${key}`).textContent = label;
+  document.getElementById(`val-${key}`).classList.remove('empty');
+  document.getElementById(`cat-${key}`).classList.add('filled');
+  document.getElementById(`rail-${key}`).classList.add('filled');
+
+  document.querySelectorAll(`.chip[data-key="${key}"]`).forEach(chip => {
+    chip.classList.toggle('selected', chip.dataset.label === label);
+  });
+
+  setTimeout(() => toggleCat(key), 180);
+  renderPrompt();
+}
+
+function renderPrompt(){
+  const frags = CATEGORIES.map(c => state[c.key]?.frag).filter(Boolean);
+  const out = document.getElementById('promptOut');
+  if(frags.length === 0){
+    out.textContent = 'Select options above to build your prompt.';
+    out.classList.add('placeholder');
+    return;
+  }
+  const sentence = 'Create ' + frags.join(', ') + '.';
+  out.textContent = sentence;
+  out.classList.remove('placeholder');
+}
+
+function clearAll(){
+  CATEGORIES.forEach(c => {
+    delete state[c.key];
+    document.getElementById(`val-${c.key}`).textContent = 'Tap to select';
+    document.getElementById(`val-${c.key}`).classList.add('empty');
+    document.getElementById(`cat-${c.key}`).classList.remove('filled','open');
+    document.getElementById(`rail-${c.key}`).classList.remove('filled');
+  });
+  document.querySelectorAll('.chip').forEach(chip => chip.classList.remove('selected'));
+  renderPrompt();
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+document.addEventListener('click', (e) => {
+  const head = e.target.closest('.cat-head');
+  if(head){ toggleCat(head.dataset.key); return; }
+  const chip = e.target.closest('.chip');
+  if(chip){ selectOption(chip.dataset.key, chip.dataset.label); return; }
+});
+
+document.getElementById('clearBtn').addEventListener('click', clearAll);
+
+document.getElementById('copyBtn').addEventListener('click', () => {
+  const text = document.getElementById('promptOut').textContent;
+  if(document.getElementById('promptOut').classList.contains('placeholder')){
+    showToast('Nothing to copy yet');
+    return;
+  }
+  navigator.clipboard.writeText(text).then(() => showToast('Copied to clipboard'))
+    .catch(() => showToast('Copy failed, select the text manually'));
+});
+
+document.getElementById('gptBtn').addEventListener('click', () => {
+  window.open('https://chatgpt.com', '_blank');
+});
+
+document.getElementById('themeToggle').addEventListener('click', () => {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('knob').textContent = isDark ? '☾' : '☀';
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', isDark ? '#eef1f8' : '#05070c');
+});
+
+buildRail();
+buildCats();
+
+/* Real service worker for offline support, registered from sw.js sitting next to this file on GitHub Pages */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker registration failed', err));
+  });
+}
+</script>
+</body>
+</html>
